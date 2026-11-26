@@ -1,6 +1,6 @@
 # H2
 
-Second revision of the open-esl electrostatic headphones.
+Second revision of the open-esl electrostatic headphones. This revision is compatible (for now) with the H1 one. It uses the same stator outline, but with tighter holes for bigger open area. The spacer is the same one as the one for H1.
 
 ## Boards
 
