@@ -7,7 +7,7 @@ Second revision of the open-esl electrostatic headphones.
 | Stator | Spacer |
 | :---: | :---: |
 | <img src="images/stator-pcb-3d.png" alt="H2 stator PCB, 3D view" width="360"> | <img src="images/spacer-pcb-3d.png" alt="H2 spacer PCB, 3D view" width="360"> |
-| 2,702 Ø1.2 mm holes on a 1.7 mm hex pitch (about 43% open area), following the board outline. Copper fill only over the perforated area, connected to the wire pad at the bottom. | Unchanged from H1. Copper charge ring around an 80 × 115 mm elliptical opening that matches the stator's hole area. |
+| 2,779 Ø1.2 mm holes on a 1.7 mm hex pitch (about 43% open area), filling the 80 × 115 mm spacer opening. Copper fill only over the perforated area, connected to the wire pad at the bottom. | Unchanged from H1. Copper charge ring around an 80 × 115 mm elliptical opening that matches the stator's hole area. |
 
 ## Files
 
@@ -27,7 +27,7 @@ The DXFs are 3D exports from FreeCAD. Each holds the outline twice, at the top a
 
 ## Stator hole generator (`gen_hex_stator.py`)
 
-Generates a KiCad footprint containing a hexagonal grid of plated holes. The holes fill the spacer outline, shrunk inward by a fixed margin. Optionally, a round clearance can be cut out around each mounting hole. The same boundary is exported as a DXF for the copper zone.
+Generates a KiCad footprint containing a hexagonal grid of plated holes. By default the holes fill the spacer opening (`dxf/h2-Stator-Hole-Outline.dxf`, an 80 × 115 mm oval), which is exactly the area where the membrane is free to move. Alternatively they can follow the board outline shrunk inward by a fixed margin. Optionally, a round clearance can be cut out around each mounting hole. The same boundary is exported as a DXF for the copper zone.
 
 ### Why hex
 
@@ -56,8 +56,8 @@ Outputs:
 The script prints a summary, for example:
 
 ```
-2702 holes; boundary 80.5 x 112.8 mm, 7022 mm2; holes cover 43.5% of it; 0 screw clearances -> ...
-copper outline: 451 points, 80.5 x 112.8 mm, grow 0.0 mm -> .../dxf/h2-Stator-Copper-Outline.dxf
+2779 holes; boundary 80.0 x 115.0 mm, 7225 mm2; holes cover 43.5% of it; 0 screw clearances -> ...
+copper outline: 256 points, 80.0 x 115.0 mm, grow 0.0 mm -> .../dxf/h2-Stator-Copper-Outline.dxf
 ```
 
 ### Parameters
@@ -71,13 +71,17 @@ Edit the block at the top of the script.
 | `PAD` | 1.5 mm | Copper pad diameter. Annular ring = (`PAD` − `DRILL`) / 2 |
 | `ROWS_HORIZONTAL` | `True` | Rows run along X (`True`) or Y (`False`) |
 | `SOLDER_MASK_OPENING` | `False` | `False` leaves solder mask over the copper rings, which insulates toward the diaphragm |
-| `SHAPE` | `"dxf"` | `"dxf"` follows `OUTLINE_DXF`; `"ellipse"` uses `ELLIPSE_W` × `ELLIPSE_H` |
+| `SHAPE` | `"hole_outline"` | `"hole_outline"`: the spacer opening from `HOLE_OUTLINE_DXF`. `"dxf"`: `OUTLINE_DXF` shrunk by `OFFSET`. `"ellipse"`: `ELLIPSE_W` × `ELLIPSE_H` |
+| `HOLE_OUTLINE_DXF` | `dxf/h2-Stator-Hole-Outline.dxf` | Spacer opening, used when `SHAPE = "hole_outline"`. The small circle in that file (old hole template) is ignored |
+| `HOLE_OUTLINE_INSET` | 0.0 mm | Shrink the spacer opening by this much. `0` = the holes fill the opening |
 | `DXF_DIR` | `dxf/` | Folder holding the input DXFs and the generated copper outline |
-| `OUTLINE_DXF` | `dxf/h2-Spacer-Edge.dxf` | Outline to follow |
+| `OUTLINE_DXF` | `dxf/h2-Spacer-Edge.dxf` | Board/spacer outline, used when `SHAPE = "dxf"` |
 | `SCREW_DXF` | `dxf/h2-Stator-Screw-Holes.dxf` | Mounting hole positions, used only when `SCREW_CLEARANCE_ENABLED` is on |
 | `SCREW_CLEARANCE_ENABLED` | `False` | Cut a round clearance around each mounting hole out of the boundary |
 | `LIB_DIR` | `h2-stator/h2-stator.pretty` | Where the footprint is written |
-| `OFFSET` | 6.0 mm | Distance from the outline in to the perforated boundary |
+| `OFFSET` | 6.0 mm | `SHAPE = "dxf"`: distance from the outline in to the perforated boundary |
+| `FILL_NOTCHES` | `True` | `SHAPE = "dxf"`: smooth over the alignment notches before shrinking, so the hole area stays round instead of denting in at each notch. Costs edge clearance at the notches (see below) |
+| `NOTCH_FILL_RADIUS` | 30.0 mm | How strongly the notches are smoothed over. 10 mm keeps a small dent at the top and bottom notches; 30 mm is practically round |
 | `EDGE_MARGIN` | 0.3 mm | Minimum gap from a hole edge to the boundary |
 | `SCREW_CLEARANCE` | 3.0 mm | Clearance from each mounting hole edge, when enabled. Holes, both guide outlines and the copper DXF all respect it |
 | `MIN_SCREW_R` | 0.9 mm | Circles smaller than this in `SCREW_DXF` are never treated as mounting holes (the Ø1.45 mm circle at the origin) |
@@ -107,10 +111,10 @@ The footprint origin is the DXF origin. Y is flipped to KiCad's convention (Y do
     4. Delete the imported line and press **B** to fill the zones.
 
     Keep copper only over the perforated area. Copper over the spacer/frame adds capacitance and arcing paths, and makes no sound. With `COPPER_GROW = 0`, every pad still sits fully inside the zone: hole edges are at least `EDGE_MARGIN` (0.3 mm) inside the boundary, and the pad ring adds 0.15 mm.
-5. **Check:** run DRC, and check the drill count with your fab: about 2,700 holes per stator, about 10,700 for two headphones.
+5. **Check:** run DRC, and check the drill count with your fab: about 2,800 holes per stator, about 11,100 for two headphones.
 
 ### Things to keep in mind
 
-- The spacer's inner opening must be at least as large as the hole boundary. Holes covered by the spacer do nothing. The H1 spacer (`h2-spacer/`) fits the defaults: of the 2,702 holes, only one, at the widest point, touches the edge of the opening, where the boundary pokes out by at most 0.43 mm.
-- With the defaults, the copper zone (exported outline) ends up 6 mm from the board edge, but only about 1.5 mm from the nearest mounting hole edges, because the mounting holes sit close to the boundary. If you use metal screws, consider `SCREW_CLEARANCE_ENABLED = True` (3 mm clearance) or a larger `OFFSET`. The stators sit at up to about 870 V peak relative to the bias.
+- The spacer's inner opening must be at least as large as the hole boundary. Holes covered by the spacer do nothing. With the default `SHAPE = "hole_outline"` this is automatic: the holes are generated from the spacer opening itself, and all 2,779 sit fully inside it.
+- With the defaults, the copper zone (exported outline) follows the spacer opening. It ends up about 6 mm from the board edge along the sides, but only about 2.2 mm from the bottom notches and about 1.6 mm from the nearest mounting hole edges, because the mounting holes sit close to the boundary. If you use metal screws, consider `SCREW_CLEARANCE_ENABLED = True` (3 mm clearance) or a larger `OFFSET`. The stators sit at up to about 870 V peak relative to the bias.
 - Rerunning the script overwrites the footprint with new pad UUIDs. In KiCad, use **Update Footprints from Library** to pick up the change.
